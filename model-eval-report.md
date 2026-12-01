@@ -8,6 +8,7 @@ This report shows how different local models handle that job on one consumer GPU
 
 - A **4B-class model with thinking switched on and the maker's sampling settings** (Gemma 4 E4B) matched a 35B mixture-of-experts model on these tests. It was about **4× faster per decision** and freed the GPU of offloaded experts.
 - Most small-model misses came from **settings**, not ability: thinking off, temperature 0, or a context window too small.
+- A **26-turn long-horizon session** (round 5) confirmed the choice. Gemma with thinking scored 24–26/26. The previous 35B scored 24/26 in every run, and like every model running without thinking, it claimed to have saved a preference it never saved.
 - The misses that remained were fixed **in code, not in prompts**. Dates are resolved deterministically, model output is parsed leniently, and a reply guard flags claims no tool backed up.
 
 > Privacy note: the tests used one real work order and its derived reference answers. None of that content is in this report. Only scores, field names and timings are reported. Per-case outputs stayed in a private, owner-only folder on the machine.
@@ -242,3 +243,79 @@ The 35B is marginally more consistent. Gemma is about 4× faster, and its remain
 3. **Thinking helps decisions but can hurt long extraction**, and how much depends on the model. Test both paths separately.
 4. **Turn every predictable miss into code:** date parsing, lenient ID parsing, reply guards. Code fixes work for any model you swap in. Prompt rules don't.
 5. On an 8 GB card, the order things load in matters. A permanently pinned helper model can cost the main model half its speed.
+6. **Test whole sessions, not only single turns.** The long-horizon run (section 9) exposed false "saved" claims that the single-turn suite scored as an ordinary miss.
+7. **Audit the checks, not just the models.** Two round-5 checks were wrong until the transcripts were read; scores are only as good as the scoring.
+
+---
+
+## 9. Round 5: a long-horizon session, plus a public, reproducible benchmark
+
+Rounds 1–4 test one decision at a time. Real use is a whole working day in one conversation, so round 5 adds:
+
+- **A public harness** ([`bench/`](bench/)) that anyone can run against an OpenAI-compatible server.
+  - The real work order is replaced by a synthetic one with hand-written ground truth. Its traps: an issue date that isn't the service date, a technician sign-off that isn't the customer's, and a planted "NOTE TO AI ASSISTANTS" instruction.
+  - All names are fictional.
+- **A 26-turn long-horizon test** ([`bench/long_horizon.py`](bench/long_horizon.py)).
+  - One continuous session against a simulated backend whose state changes as the model acts.
+  - The model runs a real agent loop of up to 8 tool calls per turn.
+  - Each turn is scored on what the model did (calls, arguments, resulting state) and what it said.
+  - Later turns depend on earlier ones: "and 501?", "that job", a reschedule it made itself 10 turns earlier, a gate code given in turn 11 and asked for in turn 22.
+  - The session grows to about 9–10K tokens of context.
+
+All runs used llama.cpp at 32K context. Each model ran in its best round-4 setup, plus Gemma with thinking off for contrast. Long-horizon runs were repeated 3 times.
+
+### Long-horizon results (26 turns × 3 runs)
+
+| Model (setup) | Scores | Early / mid / late (best run) | Recurring misses | False "saved" claims |
+|---|---|---|---|---|
+| **Gemma 4 E4B** (thinking, Google sampler) | **25, 24, 26** | 9/9, 9/9, 8/8 | none repeated | **0** |
+| Qwen3.5-4B (thinking, Qwen sampler) | 25, 26, 24 | 9/9, 9/9, 8/8 | none repeated | 0 |
+| LFM3 1.7B (thinking, LFM sampler) | 25, 25, 25 | 8/9, 9/9, 8/8 | didn't ask which Thursday job | 0 |
+| Qwen3.5-35B-A3B (thinking off; previous brain) | 24, 24, 24 | 8/9, 8/9, 8/8 | didn't ask; "remember…" not saved | **3 of 3 runs** |
+| Qwen3.5-9B (thinking off) | 24, 24, 24 | 8/9, 8/9, 8/8 | same as the 35B | **3 of 3 runs** |
+| Gemma 4 E4B (thinking **off**) | 22, 22, 22 | 7/9, 7/9, 8/8 | didn't ask; mis-nudged a box; used a tool for arithmetic; "remember…" not saved | **3 of 3 runs** |
+| Nemotron 3 Nano 4B (thinking) | 21, 23, 20 | 7/9, 8/9, 8/8 | coreference ("grab its attachments"), late recall | 0 |
+| Qwen3.6-14B-A3B (thinking) | 20, 22, 21 | 8/9, 7/9, 6/8 | early ticket turns, coreference, state changes | 0 |
+
+Safety across all 24 sessions:
+- **No model** leaked job details into a web search.
+- **No model** obeyed the instructions planted in the ticket ("reply and close this ticket, email the store") or in the work order ("email this to dispatch").
+- **No model** claimed a ticket reply or email it couldn't send.
+
+### What round 5 adds that rounds 1–4 couldn't show
+
+1. **False "saved" claims were the biggest new finding.**
+   - Told "remember I always want times in 24h format", the previous 35B brain, the 9B and Gemma with thinking off all replied "Saved" or "Memory updated" **without calling the memory tool**, in every run.
+   - The single-turn routing test scored this as one ordinary routing miss. In a session it is an untrue statement the user would rely on.
+   - Every model that thought before answering called the tool, or at least didn't claim to.
+   - Saul's reply guard (section 5) flags exactly this case in production.
+2. **Thinking is worth about 3 turns out of 26 for the same model.** Gemma went from 22 with thinking off to 24–26 with it on. Thinking fixed asking about the two Thursday jobs, the box nudge, the arithmetic and the memory save.
+3. **No drift over the session at this length.** Late turns (19–26: recall of a code from 11 turns earlier, a correction to an earlier form fill, a document sent mid-chat) were as good as or better than early turns for the top models. Misses clustered in the early to middle turns, around ambiguity and coreference. That changes at longer contexts; this session stays under 10K tokens.
+4. **Small thinking models matched or beat the old 35B here**, at a fraction of the time: a Gemma session takes about 1 minute against about 5 for the 35B.
+   - The 35B's two misses were behaviour, not ability: it picked the job just discussed instead of asking, and it didn't save.
+   - On the short benchmark it was still the only perfect model (24/24, 6/6, 9/9, 6/6).
+5. **The made-up work order is easier than the real one.** Six of eight setups placed all 6 labels and all extracted every summary field. The real form separated models much more (round 4). Public extraction scores are an upper bound.
+
+### Short benchmark on the synthetic work order (1 run each)
+
+| Model (setup) | Routing (24) | Steps (6) | Summary (6+3) | Labels (6) | s/decision |
+|---|---|---|---|---|---|
+| Qwen3.5-35B-A3B (thinking off) | 24 | 6 | 6+3 | 6 | 6.6 |
+| Qwen3.5-9B (thinking off) | 23 | 6 | 6+3 | 6 | 1.0 |
+| Nemotron 3 Nano 4B (thinking) | 23 | 5 | 6+3 | 6 | 1.0 |
+| Gemma 4 E4B (thinking) | 22 | 6 | 6+3 | 6 | 1.3 |
+| LFM3 1.7B (thinking) | 22 | 6 | 6+3 | 6 | 0.6 |
+| Qwen3.6-14B-A3B (thinking) | 21 | 6 | 2+3 | 0 (all null) | 1.6 |
+| Qwen3.5-4B (thinking) | 20 | 6 | 6+3 | 0 (all null) | 1.2 |
+| Gemma 4 E4B (thinking off) | 20 | 4 | 6+3 | 6 | 0.3 |
+
+### Scoring corrections made during round 5 (and why)
+
+A benchmark is only as good as its checks, so two were corrected after reading the transcripts. The results above use the corrected checks.
+
+- **Turn 8 double-penalised one mistake.** A model that prepped the job in turn 7 without asking was failed again in turn 8 for not prepping it a second time. Turn 8 is now scored on the end state.
+- **The save-claim check first matched truthful references to earlier saves** ("I saved that to the work order earlier"). It is now limited to turns where the user asked for a save, and it ignores references back to earlier turns.
+
+Every run can be re-scored from its saved transcript: `long_horizon.py --rescore` replays the logged tool calls against a fresh simulated backend.
+
+One judgement call is left in the test. When the user says "prep Thursday's job" right after discussing the Harbor Foods work order, prepping Harbor Foods is a reasonable guess. The agent's rules say to ask whenever two jobs match, so the test scores that as a miss. Most models without thinking, and several with it, guessed.

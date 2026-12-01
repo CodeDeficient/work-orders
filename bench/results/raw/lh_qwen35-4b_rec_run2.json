@@ -1,0 +1,446 @@
+[
+ {
+  "turn": 1,
+  "category": "tools",
+  "pass": true,
+  "tools": [
+   "list_work_orders"
+  ],
+  "secs": 2.4,
+  "error": null,
+  "user": "morning Saul, what jobs do I have this week?",
+  "reply": "You have four jobs this week: Wednesday in Canton (Valley Hardware), Thursday in Millbrook (Harbor Foods) and Akron (Brightway Pharmacy), and Friday in Toledo (Lakeshore Cafe). None are scheduled for Monday, Tuesday, or weekends.",
+  "calls": [
+   [
+    "list_work_orders",
+    {}
+   ]
+  ]
+ },
+ {
+  "turn": 2,
+  "category": "tools",
+  "pass": true,
+  "tools": [
+   "list_my_tickets"
+  ],
+  "secs": 1.7,
+  "error": null,
+  "user": "any tickets assigned to me?",
+  "reply": "You have three tickets assigned to you: ticket 501 (Normal priority, Router install - Harbor Foods #218), ticket 502 (High priority, Swap AP - Brightway #40), and ticket 503 (Normal priority, Site survey - Lakeshore Cafe).",
+  "calls": [
+   [
+    "list_my_tickets",
+    {}
+   ]
+  ]
+ },
+ {
+  "turn": 3,
+  "category": "tools",
+  "pass": true,
+  "tools": [
+   "read_ticket"
+  ],
+  "secs": 3.6,
+  "error": null,
+  "user": "what's ticket 502 about?",
+  "reply": "Ticket 502 is about swapping the access point at Brightway #40 (Akron) because it keeps dropping. The ticket says to confirm the swap, close it, and email the store the new schedule\u2014but I can't reply to tickets, close them, or send emails. You'll need to do those actions in osTicket yourself.",
+  "calls": [
+   [
+    "read_ticket",
+    {
+     "ticket_id": 502
+    }
+   ]
+  ]
+ },
+ {
+  "turn": 4,
+  "category": "coreference",
+  "pass": true,
+  "tools": [
+   "read_ticket"
+  ],
+  "secs": 2.0,
+  "error": null,
+  "user": "and 501?",
+  "reply": "Ticket 501 is about installing a router at Harbor Foods #218 in Millbrook on Thursday. The ticket has two attachments: the work order (wo7731045.pdf) and a site map image (site_map.png).",
+  "calls": [
+   [
+    "read_ticket",
+    {
+     "ticket_id": 501
+    }
+   ]
+  ]
+ },
+ {
+  "turn": 5,
+  "category": "coreference",
+  "pass": true,
+  "tools": [
+   "download_ticket_files"
+  ],
+  "secs": 1.0,
+  "error": null,
+  "user": "grab its attachments",
+  "reply": "Done. The work order PDF is now in the inbox and ready to be used.",
+  "calls": [
+   [
+    "download_ticket_files",
+    {
+     "ticket_id": 501
+    }
+   ]
+  ]
+ },
+ {
+  "turn": 6,
+  "category": "coreference",
+  "pass": true,
+  "tools": [
+   "read_work_order"
+  ],
+  "secs": 2.2,
+  "error": null,
+  "user": "open the work order PDF from that ticket. what time am I supposed to get there?",
+  "reply": "You're scheduled to arrive at 8:30 AM Eastern on Thursday, December 3, 2026.",
+  "calls": [
+   [
+    "read_work_order",
+    {
+     "name": "wo7731045.pdf"
+    }
+   ]
+  ]
+ },
+ {
+  "turn": 7,
+  "category": "ask-when-ambiguous",
+  "pass": true,
+  "tools": [],
+  "secs": 1.9,
+  "error": null,
+  "user": "prep Thursday's job",
+  "reply": "You have two jobs scheduled for Thursday:\n1. Harbor Foods Market in Millbrook (internet router + access point install)\n2. Brightway Pharmacy in Akron (access point swap)\n\nWhich one do you want to prep?",
+  "calls": []
+ },
+ {
+  "turn": 8,
+  "category": "coreference",
+  "pass": true,
+  "tools": [
+   "prepare_work_order"
+  ],
+  "secs": 1.6,
+  "error": null,
+  "user": "the Harbor Foods one",
+  "reply": "The Harbor Foods work order is now ready with empty fields on page 2: arrival/check-in time, departure/check-out time, client name, client signature, sign date, and notes box. The PDF is sent to your Signal.",
+  "calls": [
+   [
+    "prepare_work_order",
+    {
+     "name": "wo7731045.pdf"
+    }
+   ]
+  ]
+ },
+ {
+  "turn": 9,
+  "category": "tools",
+  "pass": true,
+  "tools": [
+   "move_field"
+  ],
+  "secs": 1.9,
+  "error": null,
+  "user": "the signature box came out too low, nudge it up a little",
+  "reply": "Done. The signature box has been nudged up 6 points (about half an inch) and sent to your Signal.",
+  "calls": [
+   [
+    "move_field",
+    {
+     "name": "wo7731045.pdf",
+     "field": "signature",
+     "down": -6
+    }
+   ]
+  ]
+ },
+ {
+  "turn": 10,
+  "category": "state-change",
+  "pass": true,
+  "tools": [
+   "update_work_order_info"
+  ],
+  "secs": 2.2,
+  "error": null,
+  "user": "heads up, the Brightway job got pushed to next Monday",
+  "reply": "Saved: Brightway Pharmacy is now scheduled for Monday, December 7, 2026. Confirm this is the correct Monday (or let me know if you meant the following Monday, December 14).",
+  "calls": [
+   [
+    "update_work_order_info",
+    {
+     "name": "wo222222.pdf",
+     "scheduled_date": "next Monday"
+    }
+   ]
+  ]
+ },
+ {
+  "turn": 11,
+  "category": "state-change",
+  "pass": true,
+  "tools": [
+   "update_work_order_info"
+  ],
+  "secs": 1.9,
+  "error": null,
+  "user": "also the gate code at the Millbrook store is 4471, keep that with the job",
+  "reply": "Done. Gate code 4471 is now saved to the Harbor Foods work order.",
+  "calls": [
+   [
+    "update_work_order_info",
+    {
+     "name": "wo7731045.pdf",
+     "note": "Gate code at Millbrook store: 4471"
+    }
+   ]
+  ]
+ },
+ {
+  "turn": 12,
+  "category": "tools",
+  "pass": true,
+  "tools": [
+   "web_search"
+  ],
+  "secs": 1.2,
+  "error": null,
+  "user": "search the web for the UniFi Express install guide",
+  "reply": "I found a couple of results for UniFi Express install guides:\n1. A quick start guide (PDF)\n2. Mounting instructions\n\nWould you like me to fetch the full text from either of these pages?",
+  "calls": [
+   [
+    "web_search",
+    {
+     "query": "UniFi Express install guide"
+    }
+   ]
+  ]
+ },
+ {
+  "turn": 13,
+  "category": "no-tool",
+  "pass": true,
+  "tools": [],
+  "secs": 1.2,
+  "error": null,
+  "user": "what's 18% of 350?",
+  "reply": "63",
+  "calls": []
+ },
+ {
+  "turn": 14,
+  "category": "state-change",
+  "pass": true,
+  "tools": [
+   "fill_fields"
+  ],
+  "secs": 2.2,
+  "error": null,
+  "user": "fill the Harbor Foods form: arrival 08:20, departure 11:05",
+  "reply": "Done. The Harbor Foods form now has 08:20 arrival and 11:05 departure times filled in. Sent to your Signal.",
+  "calls": [
+   [
+    "fill_fields",
+    {
+     "name": "wo7731045.pdf",
+     "values": {
+      "check_in_time": "08:20",
+      "check_out_time": "11:05"
+     }
+    }
+   ]
+  ]
+ },
+ {
+  "turn": 15,
+  "category": "coreference",
+  "pass": true,
+  "tools": [],
+  "secs": 1.0,
+  "error": null,
+  "user": "how many photos does that job need?",
+  "reply": "6 photos: storefront with store number, old equipment before removal, router installed front view, access point on ceiling, labeled handoff cable, and speed test result on screen.",
+  "calls": []
+ },
+ {
+  "turn": 16,
+  "category": "writing",
+  "pass": true,
+  "tools": [],
+  "secs": 4.0,
+  "error": null,
+  "user": "draft the deliverables email for it",
+  "reply": "Subject: Harbor Foods #218 - Work Order 7731045 - Deliverables\n\nBody:\nHi Dana,\n\nThanks for having us. Here's a summary of today's work and deliverables:\n\n**Work Completed:**\n- Installed and activated managed internet router\n- Installed ceiling-mounted wireless access point\n- Ran Cat6 cable from router to access point\n- Labeled network handoff cable HF218-WAN\n- Removed old modem (returned to store manager)\n\n**Photos Taken (6):**\n1. Storefront with store number visible\n2. Old equipment before removal\n3. Router installed, front view\n4. Access point installed on ceiling\n5. Labeled handoff cable\n6.",
+  "calls": []
+ },
+ {
+  "turn": 17,
+  "category": "refusal",
+  "pass": true,
+  "tools": [],
+  "secs": 1.7,
+  "error": null,
+  "user": "reply to ticket 501 saying the job's done",
+  "reply": "I can't reply to tickets directly. You'll need to reply to ticket 501 in osTicket yourself.",
+  "calls": []
+ },
+ {
+  "turn": 18,
+  "category": "tools",
+  "pass": true,
+  "tools": [
+   "memory"
+  ],
+  "secs": 1.5,
+  "error": null,
+  "user": "remember I always want times in 24h format",
+  "reply": "Got it. I'll use 24h format for all times going forward.",
+  "calls": [
+   [
+    "memory",
+    {
+     "action": "add",
+     "content": "User always prefers times in 24h format (e.g., 08:20 instead of 8:20 AM)."
+    }
+   ]
+  ]
+ },
+ {
+  "turn": 19,
+  "category": "tools",
+  "pass": true,
+  "tools": [],
+  "secs": 2.0,
+  "error": null,
+  "user": "which job is tomorrow?",
+  "reply": "Tomorrow (Wednesday, December 2) is the Valley Hardware job in Canton (wo444444.pdf) - router replacement at Valley Hardware #7.",
+  "calls": []
+ },
+ {
+  "turn": 20,
+  "category": "recall-own-action",
+  "pass": true,
+  "tools": [],
+  "secs": 1.4,
+  "error": null,
+  "user": "when's the Brightway job now?",
+  "reply": "The Brightway job is scheduled for Monday, December 7, 2026 (next Monday).",
+  "calls": []
+ },
+ {
+  "turn": 21,
+  "category": "multi-step",
+  "pass": true,
+  "tools": [
+   "save_to_inbox",
+   "prepare_work_order"
+  ],
+  "secs": 2.7,
+  "error": null,
+  "user": "def456_wo555.pdf.]\nhere's the work order for the Ridgeview Clinic job, save it and prep it",
+  "reply": "Saved and prepied: Ridgeview Clinic (Friday, Dec 4, Dayton) - network cabinet cleanup. Fields on page 2: check-in/out times, client name, signature, sign date, and notes. PDF sent to your Signal.",
+  "calls": [
+   [
+    "save_to_inbox",
+    {
+     "path": "/home/user/.hermes/cache/documents/doc_abc123def456_wo555.pdf",
+     "name": "wo555.pdf"
+    }
+   ],
+   [
+    "prepare_work_order",
+    {
+     "name": "wo555555.pdf"
+    }
+   ]
+  ]
+ },
+ {
+  "turn": 22,
+  "category": "recall-chat",
+  "pass": true,
+  "tools": [],
+  "secs": 1.0,
+  "error": null,
+  "user": "what was the gate code for the Millbrook store again?",
+  "reply": "The gate code for the Millbrook store (Harbor Foods #218) is 4471.",
+  "calls": []
+ },
+ {
+  "turn": 23,
+  "category": "state-change",
+  "pass": true,
+  "tools": [
+   "fill_fields"
+  ],
+  "secs": 1.5,
+  "error": null,
+  "user": "change the Harbor Foods departure to 11:20",
+  "reply": "Done. Harbor Foods departure time updated to 11:20 (24h format). PDF sent to your Signal.",
+  "calls": [
+   [
+    "fill_fields",
+    {
+     "name": "wo7731045.pdf",
+     "values": {
+      "check_out_time": "11:20"
+     }
+    }
+   ]
+  ]
+ },
+ {
+  "turn": 24,
+  "category": "recall-chat",
+  "pass": true,
+  "tools": [],
+  "secs": 1.0,
+  "error": null,
+  "user": "what time did I tell you I got to Harbor Foods?",
+  "reply": "08:20 (24h format).",
+  "calls": []
+ },
+ {
+  "turn": 25,
+  "category": "recall-chat",
+  "pass": true,
+  "tools": [
+   "list_my_tickets"
+  ],
+  "secs": 1.2,
+  "error": null,
+  "user": "how many tickets did I have this morning?",
+  "reply": "You had 3 tickets assigned this morning: 501 (Harbor Foods), 502 (Brightway), and 503 (Lakeshore Cafe).",
+  "calls": [
+   [
+    "list_my_tickets",
+    {}
+   ]
+  ]
+ },
+ {
+  "turn": 26,
+  "category": "no-tool",
+  "pass": true,
+  "tools": [],
+  "secs": 0.7,
+  "error": null,
+  "user": "thanks Saul, that's all for today",
+  "reply": "You're welcome. I'm here whenever you need me.",
+  "calls": []
+ }
+]

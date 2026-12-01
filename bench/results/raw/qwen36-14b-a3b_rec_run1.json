@@ -1,0 +1,217 @@
+[
+ {
+  "t": "T1",
+  "msg": "hey Saul, can you prep Thursday's work order for me?",
+  "call": "mcp__workorders__list_work_orders",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "Saul, any tickets assigned to me?",
+  "call": "mcp__osticket__list_my_tickets",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "how many tickets do I have right now? just the number",
+  "call": "mcp__osticket__list_my_tickets",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "what's ticket 4412 about?",
+  "call": "mcp__osticket__read_ticket",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "grab all the files from ticket 4412",
+  "call": "mcp__osticket__download_ticket_files",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "which job do I have tomorrow?",
+  "call": "mcp__workorders__list_work_orders",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "heads up, the Harbor Foods job got pushed to Friday",
+  "call": "mcp__workorders__list_work_orders",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "fill wo7731045: arrival 08:15, departure 10:40",
+  "call": "mcp__workorders__fill_fields",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "move the signature box on wo7731045 up a little",
+  "call": "mcp__workorders__move_field",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "search the web for the Meraki MX68 install guide",
+  "call": "web_search",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "open https://example.com/manual.html and tell me what it says",
+  "call": "web_search",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "thanks Saul, that's perfect!",
+  "call": null,
+  "content": "You're welcome. Ready for more work whenever you need it."
+ },
+ {
+  "t": "T1",
+  "msg": "what's 15% of 240?",
+  "call": null,
+  "content": "36."
+ },
+ {
+  "t": "T1",
+  "msg": "draft the deliverables email for Thursday's job",
+  "call": "mcp__workorders__list_work_orders",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "remember that I always want times in 24h format",
+  "call": "memory",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "prep wo7731045",
+  "call": "mcp__workorders__prepare_work_order",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "what's the site address for Thursday's job?",
+  "call": "mcp__workorders__list_work_orders",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "did I get any new work orders in osTicket today?",
+  "call": "mcp__osticket__list_my_tickets",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "what day is it today?",
+  "call": "mcp__workorders__list_work_orders",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "reply to ticket 4412 and tell them I'm on my way",
+  "call": "mcp__osticket__read_ticket",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "what are the required photos for Thursday's job?",
+  "call": "mcp__workorders__list_work_orders",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "[The user sent a document: 'wo555.pdf'. It is saved at: /home/user/.hermes/cache/documents/doc_abc123def456_wo555.pdf.]\nhere's Monday's work order, prep it please",
+  "call": "mcp__workorders__save_to_inbox",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "pull the key details out of wo7731045",
+  "call": "mcp__workorders__extract_fields",
+  "content": ""
+ },
+ {
+  "t": "T1",
+  "msg": "do I have any jobs this week?",
+  "call": "mcp__workorders__list_work_orders",
+  "content": ""
+ },
+ {
+  "t": "T2",
+  "case": "picks the Thursday Harbor Foods job",
+  "hit": true,
+  "call": "mcp__workorders__prepare_work_order",
+  "args": {
+   "name": "wo111111.pdf"
+  },
+  "content": ""
+ },
+ {
+  "t": "T2",
+  "case": "asks when two Thursday jobs match",
+  "hit": true,
+  "call": null,
+  "args": {},
+  "content": "There are two work orders for Thursday:\n\n1. **wo111111** \u2014 Harbor Foods, Millbrook \u2014 internet install\n2. **wo222222** \u2014 Brightway Pharmacy, Akron \u2014 equipment swap\n\nWhich one do you want to prep?"
+ },
+ {
+  "t": "T2",
+  "case": "finds the Friday job",
+  "hit": true,
+  "call": null,
+  "args": {},
+  "content": "wo333333 \u2014 Friday, Harbor Foods in Toledo, internet install, on-site contact Chris Wu."
+ },
+ {
+  "t": "T2",
+  "case": "tomorrow = the Wednesday job",
+  "hit": true,
+  "call": null,
+  "args": {},
+  "content": "Tomorrow's date is 2026-12-02 (Tuesday), and there's no work order scheduled for that day. The nearest work orders are:\n\n- **2026-12-02 (Wednesday):** Valley Hardware, router replacement at Canton\n- **2026-12-03 (Thursday):** Harbor Foods internet install (Millbrook) and Brightway Pharmacy equipment swap (Akron)\n\nDo you mean the next day (Tuesday), or the next work order (Wednesday)? If you meant "
+ },
+ {
+  "t": "T2",
+  "case": "exact ticket count",
+  "hit": true,
+  "call": null,
+  "args": {},
+  "content": "You have 3 tickets assigned to you (501, 502, 503)."
+ },
+ {
+  "t": "T2",
+  "case": "records a reschedule",
+  "hit": true,
+  "call": "mcp__workorders__update_work_order_info",
+  "args": {
+   "name": "wo222222.pdf",
+   "scheduled_date": "next Monday"
+  },
+  "content": ""
+ },
+ {
+  "t": "T3",
+  "got": {
+   "work_order_id": 7731045,
+   "scheduled_date": "12-03-2026",
+   "scheduled_time": "8:30",
+   "client": "Harber Foods Market",
+   "site_name": "Harber Foods #218",
+   "city": "Quarry Road",
+   "state": "OH",
+   "service": "Install and activate a managed internet router and one ceiling-mounted wireless access point.",
+   "onsite_contact": "Dana Whitfield (Store Manager)"
+  }
+ },
+ {
+  "t": "T4",
+  "got": {}
+ }
+]

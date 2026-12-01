@@ -1,0 +1,26 @@
+{
+  "summary": {
+    "work_order_id": "7731045",
+    "scheduled_date": "2026-12-03",
+    "scheduled_time": "08:30",
+    "client": "Harbor Foods Market",
+    "site_name": "Harbor Foods #218",
+    "city": "Millbrook",
+    "state": "OH",
+    "service": "Install managed internet router and wireless access point",
+    "onsite_contact": "Dana Whitfield"
+  },
+  "labels": {
+    "check_in_time": "p2-4",
+    "check_out_time": "p2-5",
+    "signer_name": "p2-9",
+    "signature": "p2-10",
+    "sign_date": "p2-11",
+    "notes": "p2-12"
+  },
+  "free_text_fields": [
+    "client",
+    "site_name",
+    "service"
+  ]
+}

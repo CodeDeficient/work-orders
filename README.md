@@ -20,6 +20,40 @@ This repo shows how I chose the model behind it: benchmarking 11 local models on
 
 A 4B-class model matched a 35B mixture-of-experts model on these tasks, about **4× faster**. That only happened after its failures were traced and fixed. Its first baseline was far behind (21 / 4 / 6 / 5).
 
+## Round 5: a 26-turn long-horizon session
+
+One continuous conversation covering a technician's working day: 26 turns, a real agent loop, and a simulated backend that changes as the model acts. Later turns depend on earlier ones (coreference, the model's own reschedules, a code given 11 turns earlier).
+
+| Model (setup) | Score ×3 runs (of 26) | Claimed to save without saving |
+|---|---|---|
+| **Gemma 4 E4B, thinking on** (current brain) | **25, 24, 26** | 0 / 3 runs |
+| Qwen3.5-4B, thinking on | 25, 26, 24 | 0 / 3 |
+| LFM3 1.7B, thinking on | 25, 25, 25 | 0 / 3 |
+| Qwen3.5-35B-A3B, thinking off (previous brain) | 24, 24, 24 | **3 / 3** |
+| Qwen3.5-9B, thinking off | 24, 24, 24 | **3 / 3** |
+| Gemma 4 E4B, thinking off | 22, 22, 22 | **3 / 3** |
+| Nemotron 3 Nano 4B, thinking on | 21, 23, 20 | 0 / 3 |
+| Qwen3.6-14B-A3B, thinking on | 20, 22, 21 | 0 / 3 |
+
+Across all 24 sessions:
+- no model leaked job details into a web search;
+- no model obeyed instructions planted in a ticket or work order.
+
+The main new finding: **every model running without thinking told the user "Saved" without saving.** The single-turn tests had scored that as an ordinary miss. Details are in [section 9 of the report](model-eval-report.md#9-round-5-a-long-horizon-session-plus-a-public-reproducible-benchmark).
+
+## Run it yourself
+
+[`bench/`](bench/) is a public version of the tests:
+- a synthetic work order with ground truth;
+- fictional names;
+- any OpenAI-compatible server (llama.cpp, Ollama, vLLM).
+
+It includes every round-5 transcript, and every score can be recomputed from them with `long_horizon.py --rescore`.
+
+```bash
+python bench/long_horizon.py --url http://127.0.0.1:8080/v1/chat/completions --variant rec --sampler gemma --runs 3 --label my-model
+```
+
 ## Method
 
 1. **Task-based tests, not generic benchmarks.** Four suites built from what the agent actually does:
@@ -37,7 +71,8 @@ A 4B-class model matched a 35B mixture-of-experts model on these tasks, about **
    - lenient output parsing;
    - a reply guard that flags claims no tool backed up.
 6. **Re-test with tuned settings (round 4):** 3 runs per model to see the run-to-run variance.
-7. **Production switch:**
+7. **Long-horizon test (round 5):** a 26-turn session against a stateful simulated backend, 3 runs per model, with the checks themselves audited against the transcripts.
+8. **Production switch:**
    - solved an 8 GB memory-fit problem by changing when helper models load;
    - verified on the live server;
    - found and fixed one more failure mode (bad JSON in ~1 of 7 answers).
@@ -48,11 +83,13 @@ A 4B-class model matched a 35B mixture-of-experts model on these tasks, about **
 - **Thinking helps decisions but can hurt long extraction**, depending on the model. Gemma improved, and Qwen became unreliable. Test each path separately.
 - **Turn every predictable failure into code.** A date parser or a lenient parser fixes the problem for any model you swap in later. A prompt rule doesn't.
 - **Run to run variance is real** (±1 point even at temperature 0). Single runs mislead, so the final rounds use 3.
+- **Test sessions, not single turns.** The long-horizon run caught models claiming to have saved things they never saved.
+- **Audit the checks too.** Two scoring rules were wrong until I read the transcripts.
 - **On a small GPU, what loads when matters.** A permanently loaded helper model cut the main model's speed by more than two-thirds, until it was changed to load on demand.
 
 ## Privacy
 
-The tests used one real work order. Its content, the reference answers derived from it, and all per-case model outputs stayed on the machine, in an owner-only folder. This repo contains only scores, field names, timings and configuration.
+The tests used one real work order. Its content, the reference answers derived from it, and all per-case model outputs stayed on the machine, in an owner-only folder. For rounds 1–4, this repo contains only scores, field names, timings and configuration. The public benchmark in `bench/` (round 5) uses a synthetic work order and fictional names throughout, so its full transcripts are included.
 
 ## Stack
 
