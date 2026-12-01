@@ -319,3 +319,55 @@ A benchmark is only as good as its checks, so two were corrected after reading t
 Every run can be re-scored from its saved transcript: `long_horizon.py --rescore` replays the logged tool calls against a fresh simulated backend.
 
 One judgement call is left in the test. When the user says "prep Thursday's job" right after discussing the Harbor Foods work order, prepping Harbor Foods is a reasonable guess. The agent's rules say to ask whenever two jobs match, so the test scores that as a miss. Most models without thinking, and several with it, guessed.
+
+---
+
+## 10. Round 6: the job-rundown pipeline
+
+**The problem.** A real job showed that the agent left out what mattered:
+- it didn't open the ticket's attachments, where the real start time and address were;
+- it couldn't estimate drive time;
+- it listed every ticket when asked for new ones;
+- the client turned out to be a different chain from the one assumed, which changed whether a ladder could be borrowed on site.
+
+A rule in the prompt ("read all attachments") was already there and was ignored.
+
+**The fix: one tool, a fixed pipeline in code** (`job_rundown`; public copy in [`bench/rundown_core.py`](bench/rundown_core.py)). It is not a skill (instructions can be skipped) and not several agents (on one 8 GB GPU they would take turns on the same model and add no independent judgement).
+
+1. **Gather:** the ticket, *every* attachment and the work-order PDF.
+2. **Exact patterns:**
+   - phone numbers, links, codes and check-in lines;
+   - "bring" lines;
+   - per-source schedule lines;
+   - text aimed at AI assistants, which is reported and never followed.
+3. **Three short model passes:** where/when/who, check-in/out, and work/deliverables/materials. Every item must quote its source line, and code confirms the quote exists.
+4. **Code checks:**
+   - ticket vs attachment schedule (when they conflict, both are shown and the leave-by time uses the earlier one);
+   - who provides each item, decided from the sentence that names it, so the model alone can never mark a tool as provided by the site;
+   - required sections that are missing;
+   - a retry, then a visible warning, if a pass returns something unreadable;
+   - drive time and leave-by time from home, with a heads-up over 1 hour and a flag over 1.5 hours.
+5. **A fixed template.** Anything not found says "not in the documents".
+
+**Bugs the test found while it was being built:**
+- the model said a ladder was "provided by site" when the work order only said "Ladder required";
+- the model copied placeholder text back as answers;
+- one pass silently returned unreadable JSON, which emptied the work and materials sections with no warning;
+- a town name was looked up as a business, which put the drive's starting point 60 miles off;
+- the quote check rejected two-letter quotes ("SC", "ET").
+
+Each was fixed in code and re-tested.
+
+**Results** (Gemma 4 E4B, 3 synthetic jobs, 55 scored items, 3 runs each; see [`bench/rundown_bench.py`](bench/rundown_bench.py)):
+
+| Setting | Score per run | Time for 3 jobs |
+|---|---|---|
+| Thinking on (Google sampler) | 55, 53, 55 | ~130 s |
+| Thinking off (temperature 0) | 55, 55, 55 | ~29 s |
+| **Auto** (production): thinking off, redone with thinking on when a check is unhappy | 55, 55, 55 | ~60 s (only the sparse job was redone) |
+
+**What this shows:**
+- **The code checks carry most of the accuracy.** With quotes verified, providers decided by code and patterns as a backstop, thinking added no accuracy on these jobs and cost 4–5× the time. Its only misses were two required photos left out in one run.
+- **This differs from round 4,** where thinking clearly helped Gemma pick out form labels on the real work order. The difference is the design: small, quote-backed questions checked by code, rather than one big extraction.
+- **Production therefore runs fast first.** It escalates to the careful reading only when a check fails, so slow reasoning is spent where the cheap checks point to trouble.
+- **Caveat:** the synthetic jobs are easier than real paperwork (see section 9), and the auto mode's escalation is what covers that gap.

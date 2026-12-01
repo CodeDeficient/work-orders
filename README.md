@@ -41,6 +41,23 @@ Across all 24 sessions:
 
 The main new finding: **every model running without thinking told the user "Saved" without saving.** The single-turn tests had scored that as an ordinary miss. Details are in [section 9 of the report](model-eval-report.md#9-round-5-a-long-horizon-session-plus-a-public-reproducible-benchmark).
 
+## Round 6: a full job rundown, built as a pipeline
+
+A real job exposed what single answers miss: the agent skipped the ticket's attachments (where the real start time was), couldn't give drive time, and assumed the client. The fix was one tool that runs a fixed pipeline in code:
+- exact patterns;
+- three short model passes, each item backed by a quote that code verifies;
+- code checks for schedule conflicts and who provides each tool;
+- drive time with long-drive flags;
+- a template that can't drop a section.
+
+| Setting (Gemma 4 E4B, 55 checks × 3 runs) | Scores | Time for 3 jobs |
+|---|---|---|
+| Thinking on | 55, 53, 55 | ~130 s |
+| Thinking off | 55, 55, 55 | ~29 s |
+| **Auto: fast, redo carefully only when a check fails** (production) | 55, 55, 55 | ~60 s |
+
+With the checks in code, thinking added time but no accuracy here, so production runs the fast pass and escalates only when a check fails. Details: [section 10 of the report](model-eval-report.md#10-round-6-the-job-rundown-pipeline).
+
 ## Run it yourself
 
 [`bench/`](bench/) is a public version of the tests:
@@ -72,7 +89,8 @@ python bench/long_horizon.py --url http://127.0.0.1:8080/v1/chat/completions --v
    - a reply guard that flags claims no tool backed up.
 6. **Re-test with tuned settings (round 4):** 3 runs per model to see the run-to-run variance.
 7. **Long-horizon test (round 5):** a 26-turn session against a stateful simulated backend, 3 runs per model, with the checks themselves audited against the transcripts.
-8. **Production switch:**
+8. **Pipeline test (round 6):** a job-rundown pipeline scored item by item against answer keys, comparing thinking on, thinking off, and escalating only on failed checks.
+9. **Production switch:**
    - solved an 8 GB memory-fit problem by changing when helper models load;
    - verified on the live server;
    - found and fixed one more failure mode (bad JSON in ~1 of 7 answers).
@@ -85,6 +103,7 @@ python bench/long_horizon.py --url http://127.0.0.1:8080/v1/chat/completions --v
 - **Run to run variance is real** (±1 point even at temperature 0). Single runs mislead, so the final rounds use 3.
 - **Test sessions, not single turns.** The long-horizon run caught models claiming to have saved things they never saved.
 - **Audit the checks too.** Two scoring rules were wrong until I read the transcripts.
+- **Spend reasoning where the checks say it's needed.** Once code verified every quoted fact, thinking stopped adding accuracy, and a fast pass with a careful redo on failure matched it at about half the time.
 - **On a small GPU, what loads when matters.** A permanently loaded helper model cut the main model's speed by more than two-thirds, until it was changed to load on demand.
 
 ## Privacy

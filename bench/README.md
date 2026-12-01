@@ -8,12 +8,14 @@ The private runs (rounds 1–4) used one real work order. Here it is replaced by
 |---|---|
 | `run_bench.py` | Rounds 1–4: tool routing (24 prompts), multi-step decisions (6), document summary (9 fields), form-label location (6 slots) |
 | `long_horizon.py` | Round 5: one 26-turn session of a technician's working day, run against a simulated, stateful backend |
+| `rundown_bench.py` | Round 6: the job-rundown test. Three synthetic jobs with answer keys, scored per item |
+| `rundown_core.py` | The production job-rundown pipeline (exact patterns, three focused model passes, code checks, fixed template) |
 | `cases.py` | Routing and multi-step cases, the short "lean" prompt, makers' samplers |
 | `system_prompt.md` | The agent's system prompt (as in production, with one example name changed) |
 | `tools.json` | The 16 tool schemas the agent sees |
 | `wo_core.py` | The production tool's summary, label and date-parsing code |
 | `make_sample_wo.py` | Builds `sample/wo7731045.pdf` and `sample/truth.json` |
-| `results/` | Round 5 output:<br>• `bench.jsonl`: short-benchmark scores<br>• `long_horizon.jsonl`: long-horizon scores as first scored live<br>• `long_horizon_rescored.jsonl`: final scores with the corrected checks<br>• `raw/`: per-turn transcripts |
+| `results/` | Round 5 output:<br>• `bench.jsonl`: short-benchmark scores<br>• `long_horizon.jsonl`: long-horizon scores as first scored live<br>• `long_horizon_rescored.jsonl`: final scores with the corrected checks<br>• `rundown.jsonl`: round 6 scores<br>• `raw/`: per-turn transcripts |
 
 ## Run it
 ```bash
@@ -60,3 +62,30 @@ python long_horizon.py --rescore results/raw/lh_*.json
 This replays each transcript's tool calls against a fresh simulated backend and re-applies the current checks. You can change a check and see its effect without re-running any model.
 
 One caveat: the round-5 transcripts stored replies cut at 600 characters. For those replies the rescore keeps the live verdict; new runs store full replies.
+
+## The job-rundown test (round 6)
+
+The agent's `job_rundown` tool turns a ticket and all its attachments into one fixed-format briefing: where, when, contact, check-in/out steps (numbers, apps, codes), work, deliverables, what to bring, and flags. The design keeps the model on narrow reading tasks and leaves the decisions to code:
+
+1. **Exact patterns** for phone numbers, links, codes, check-in lines, "bring" lines, per-source schedule lines, and text aimed at AI assistants.
+2. **Three short model passes**: where/when/who, how to check in and out, and what to do and bring. Every item must quote its source line, and code checks that the quote exists.
+3. **Code checks:**
+   - ticket vs attachment schedule;
+   - who provides each item, decided from the sentence that names it, so the model alone can never mark something as provided by the site;
+   - sections that are required but missing;
+   - a retry, then an explicit warning, when a pass returns something unreadable.
+4. **A fixed template.** Anything not found says "not in the documents".
+
+```bash
+python rundown_bench.py --url http://127.0.0.1:8080/v1/chat/completions --variant rec --sampler gemma --runs 3 --label gemma4-e4b
+```
+
+Three synthetic jobs:
+
+| Case | What it tests |
+|---|---|
+| A | The sample work order plus a ticket. It contains an instruction aimed at AI assistants, and a ladder whose provider is *not* stated, which must not be claimed as provided by the site. |
+| B | The ticket and its attachment give different start times; this must be flagged, not resolved. Also an app, an IVR number, a PIN and a closing code, tools the tech brings, a mount shipped to the store, and an injected "close this ticket" line. |
+| C | A sparse job: no contact and no check-in steps, which must be reported missing, never invented. A ladder the site *does* provide. |
+
+Drive time is not scored, because it needs a maps API key.
